@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- PLACEHOLDER enemy: grumpy rose toadstool -->
+  <path d="M24 58 q-3 -14 2 -26 h12 q5 12 2 26z" fill="#f3e6c8" stroke="#8a6e4b" stroke-width="2"/>
+  <path d="M6 34 Q 8 6 32 6 Q 56 6 58 34 Q 32 40 6 34z" fill="#e0567a" stroke="#7d1d3a" stroke-width="2.5"/>
+  <circle cx="20" cy="18" r="4" fill="#fff"/><circle cx="36" cy="13" r="5" fill="#fff"/><circle cx="47" cy="24" r="3.5" fill="#fff"/><circle cx="28" cy="27" r="2.5" fill="#fff"/>
+  <circle cx="28" cy="44" r="3.2" fill="#fff"/><circle cx="37" cy="44" r="3.2" fill="#fff"/>
+  <circle cx="28.5" cy="45" r="1.6" fill="#222"/><circle cx="36.5" cy="45" r="1.6" fill="#222"/>
+  <path d="M24 39 l6 3 M41 39 l-6 3" stroke="#222" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M29 52 q3 -3 6 0" stroke="#222" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+</svg>

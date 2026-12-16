@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Dr. Salsa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Fondamento&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Loading screen: shown until the art, fonts and sounds are loaded (js/loader.js). -->
+  <div id="loadingScreen" class="loading-screen" role="status" aria-live="polite">
+    <div class="loading-card">
+      <h1 class="loading-title">Dr. Salsa</h1>
+      <svg class="loading-flask" viewBox="0 0 100 120" aria-hidden="true">
+        <defs>
+          <clipPath id="loadingFlaskClip"><rect x="40" y="18" width="20" height="27"/><circle cx="50" cy="78" r="36"/></clipPath>
+          <clipPath id="loadingLiquidClipPath"><rect id="loadingLiquidClip" x="0" y="112" width="100" height="0"/></clipPath>
+          <linearGradient id="loadingGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6ff8f"/><stop offset="1" stop-color="#2f9e48"/></linearGradient>
+        </defs>
+        <g clip-path="url(#loadingFlaskClip)">
+          <rect width="100" height="120" fill="rgba(255,255,255,0.12)"/>
+          <rect id="loadingLiquid" x="0" y="112" width="100" height="0" fill="url(#loadingGrad)"/>
+          <g clip-path="url(#loadingLiquidClipPath)">
+            <circle class="loading-bubble" cx="38" cy="110" r="4" style="animation-delay:0s"/>
+            <circle class="loading-bubble" cx="56" cy="110" r="3" style="animation-delay:-0.7s"/>
+            <circle class="loading-bubble" cx="47" cy="110" r="2.5" style="animation-delay:-1.4s"/>
+            <circle class="loading-bubble" cx="64" cy="110" r="3.5" style="animation-delay:-0.35s"/>
+            <circle class="loading-bubble" cx="30" cy="110" r="2" style="animation-delay:-1.8s"/>
+          </g>
+        </g>
+        <path d="M40 18 V43.4 A36 36 0 1 0 60 43.4 V18" fill="none" stroke="rgba(220,255,225,0.9)" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="35" y="14" width="30" height="6" rx="3" fill="#e9dcc0" stroke="#4a3220" stroke-width="1.5"/>
+        <rect x="41" y="2" width="18" height="13" rx="4" fill="#b07b4b" stroke="#4a3220" stroke-width="1.5"/>
+        <ellipse cx="33" cy="72" rx="5" ry="13" fill="#fff" opacity="0.35" transform="rotate(20 33 72)"/>
+      </svg>
+      <div id="loadingPct" class="loading-pct">0%</div>
+      <p id="loadingLine" class="loading-line">Brewing potions…</p>
+    </div>
+  </div>
+  <div id="bg" class="bg"></div>
+  <canvas id="fx" class="fx"></canvas>
+
+  <main class="game">
+    <!-- Left: the herbalist -->
+    <aside class="panel left">
+      <header class="title-plate">
+        <h1 id="gameTitle">Dr. Salsa</h1>
+        <button id="starEgg" class="star-egg" type="button" title="✨" aria-label="A little star">⭐</button>
+        <p id="gameSubtitle"></p>
+      </header>
+      <div class="doctor">
+        <div id="bubble" class="bubble"></div>
+        <div class="wreath">
+          <img id="portrait" alt="Dr. Salsa" hidden />
+          <div id="portraitFallback" class="portrait-fallback">🧝‍♀️</div>
+          <div id="foreheadStars" class="forehead-stars"></div>
+        </div>
+        <svg class="wreath-ring" viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="92" fill="none" stroke="#3f8f3a" stroke-width="7" />
+          <g id="wreathLeaves"></g>
+        </svg>
+      </div>
+      <div class="stat stat-best"><span>Best</span><b id="hiScore">0</b></div>
+      <div class="stat stat-score"><span>Score</span><b id="score">0</b></div>
+    </aside>
+
+    <!-- Middle: the potion jar -->
+    <section class="bottle">
+      <div class="cork" id="cork" title="Do not open"></div>
+      <div class="bottle-neck"></div>
+      <div class="bottle-body">
+        <canvas id="board"></canvas>
+        <div class="glass-shine"></div>
+
+        <div id="titleOverlay" class="overlay">
+          <h2>Dr. Salsa</h2>
+          <p class="sub" id="titleSub"></p>
+          <p id="titleBirthday" class="bday"></p>
+          <img id="titleBanner" class="title-banner" alt="" hidden />
+          <div class="options">
+            <label><span>Level</span> <select id="levelSelect"></select></label>
+            <label><span>Speed</span>
+              <select id="speedSelect">
+                <option value="low" selected>Gentle</option>
+                <option value="med">Hard</option>
+                <option value="hi">Extremely Hard</option>
+              </select>
+            </label>
+            <label><span>Music</span> <select id="musicSelect"></select></label>
+          </div>
+          <button id="startBtn" class="big">Begin</button>
+          <div class="help-row">
+            <button id="tutorialBtn" class="help-btn" type="button">📖 How to Play</button>
+            <button id="helpBtn" class="help-btn" type="button">❔ Controls</button>
+          </div>
+        </div>
+
+        <div id="pauseOverlay" class="overlay" hidden>
+          <h2>Resting…</h2>
+          <button id="resumeBtn" class="big">Resume</button>
+          <button id="quitBtn">Back to the cottage</button>
+        </div>
+
+        <div id="levelClearOverlay" class="overlay" hidden>
+          <h2 id="clearLevel">Garden healed!</h2>
+          <p id="clearMsg" class="bday"></p>
+          <button id="nextBtn" class="big">Next grove</button>
+        </div>
+
+        <div id="gameOverOverlay" class="overlay" hidden>
+          <h2>Overgrown!</h2>
+          <p>Score: <b id="finalScore">0</b></p>
+          <button id="retryBtn" class="big">Try again</button>
+        </div>
+
+        <div id="endingOverlay" class="overlay ending" hidden>
+          <h2 id="endingTitle"></h2>
+          <p id="endingMsg" class="bday"></p>
+          <p>Final score: <b id="endingScore">0</b></p>
+          <button id="endingBtn" class="big">Back to the cottage</button>
+        </div>
+      </div>
+      <div class="vines" aria-hidden="true"></div>
+      <svg class="rx-string" id="rxString" aria-hidden="true"><path d=""/></svg>
+      <div class="rx-tag" aria-hidden="true">℞</div>
+    </section>
+
+    <!-- Right: ingredients & info -->
+    <aside class="panel right">
+      <div class="next-box">
+        <span>Next pill</span>
+        <canvas id="next" width="96" height="48"></canvas>
+      </div>
+      <div class="stat stat-grove"><span>Grove</span><b id="levelNum">0</b></div>
+      <div class="stat stat-pace"><span>Pace</span><b id="speedName">BRISK</b></div>
+      <div class="stat stat-shrooms"><span>Shrooms</span><b id="germCount">0</b></div>
+      <div class="remedy-shelf" title="Cure mushrooms to fill a potion, then spend points to use it (keys 1 2 3)">
+        <span>Remedies</span>
+        <div class="remedies" id="remedies"></div>
+      </div>
+      <div class="buttons">
+        <button id="pauseBtn" title="Pause (P)">⏸</button>
+        <button id="muteBtn" title="Mute (M)">🔊</button>
+      </div>
+      <label class="volume-row" title="Music volume">
+        <span>🎵</span>
+        <input type="range" id="musicVolume" min="0" max="100" step="1" />
+      </label>
+      <label class="volume-row" title="Sound effects volume">
+        <span>🔔</span>
+        <input type="range" id="sfxVolume" min="0" max="100" step="1" />
+      </label>
+    </aside>
+  </main>
+
+  <div class="rotate-hint" aria-hidden="true">
+    <div class="rotate-phone">📱</div>
+    <p>Turn your phone upright to play</p>
+  </div>
+
+  <div id="credits" class="credits"></div>
+
+  <div class="touch">
+    <button data-action="left">◀</button>
+    <button data-action="down">▼</button>
+    <button data-action="right">▶</button>
+    <button data-action="rotCCW">⟲</button>
+    <button data-action="rotCW">⟳</button>
+    <button data-action="drop">⤓</button>
+  </div>
+
+  <div id="tutorialModal" class="controls-modal" hidden>
+    <div class="controls-card wide">
+      <h3>How to Play</h3>
+      <ul class="rules">
+        <li>Pills fall in pairs. Move and rotate them.</li>
+        <li>Line up <strong>4 same colors</strong> (row or column) to clear them.</li>
+        <li>Match 4 colors over a <strong>mushroom</strong> to cure it.</li>
+        <li>Cure all the mushrooms to win the level.</li>
+        <li>Don't let the jar fill to the top!</li>
+        <li>Every cured mushroom fills a <strong>potion</strong> of its color.</li>
+        <li>Full potion? Click it (or press 1 2 3) to cure <strong>all mushrooms</strong> of that color. It costs points!</li>
+      </ul>
+      <button id="closeTutorial" class="big">Got it</button>
+    </div>
+  </div>
+
+  <div id="controlsModal" class="controls-modal" hidden>
+    <div class="controls-card">
+      <h3>Controls</h3>
+      <p class="help">
+        <kbd>←</kbd><kbd>→</kbd> move · <kbd>↓</kbd> faster · <kbd>Space</kbd> drop<br />
+        <kbd>↑</kbd>/<kbd>X</kbd> rotate ⟳ · <kbd>Z</kbd> rotate ⟲ · <kbd>P</kbd> pause · <kbd>M</kbd> mute<br />
+        <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> use a full potion (or click it)
+      </p>
+      <button id="closeControls" class="big">Got it</button>
+    </div>
+  </div>
+
+  <div id="avatarLightbox" class="lightbox" hidden>
+    <img id="avatarLightboxImg" alt="Dr. Salsa" />
+    <button id="puzzleBtn" class="big puzzle-btn">🧩 Make it a puzzle!</button>
+  </div>
+
+  <!-- Easter egg: the full-body picture as a jigsaw puzzle (CFG.puzzle, js/game.js) -->
+  <div id="puzzleScreen" class="puzzle-screen" hidden>
+    <div class="puzzle-bar">
+      <div class="puzzle-salsa">
+        <img id="puzzleFace" alt="" />
+        <span id="puzzleSay"></span>
+      </div>
+      <div class="puzzle-tools">
+        <span id="puzzleInfo" class="puzzle-info"></span>
+        <button id="puzzleFileBtn" title="Use a picture from your computer">📁 My picture</button>
+        <input id="puzzleFile" type="file" accept="image/*" hidden />
+        <button id="puzzleLinkBtn" title="Use a picture from a link">🔗 Link</button>
+        <input id="puzzleUrl" type="url" placeholder="Paste image link, press Enter" hidden />
+        <button id="puzzleSalsaBtn" title="Back to Salsa's picture" hidden>👩‍⚕️ Salsa</button>
+        <select id="puzzleSize" aria-label="Puzzle size"></select>
+        <button id="puzzleHint">👁 Hint</button>
+        <button id="puzzleShuffle">🔀 New</button>
+        <button id="puzzleClose">✕</button>
+      </div>
+    </div>
+    <div id="puzzleStage" class="puzzle-stage">
+      <div id="puzzleFrame" class="puzzle-frame"></div>
+    </div>
+  </div>
+
+  <script src="js/loader.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

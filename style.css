@@ -1,0 +1,911 @@
+* { box-sizing: border-box; }
+
+:root {
+  --moss: #0f3324;
+  --leaf: #4fa64a;
+  --leaf-light: #a8e08a;
+  --parchment: #f3e9cf;
+  --parchment-dark: #d9c79d;
+  --ink: #2f2416;
+  --wood: #6b4528;
+  --wood-dark: #3f2815;
+  --glow: #c8ffb0;
+  --rose: #e0567a;
+  --gold: #ffd36e;
+  --text: #f4fbe9;
+  --title-font: "Cinzel Decorative", Georgia, serif;
+  --body-font: "Fondamento", Georgia, serif;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--moss);
+  color: var(--text);
+  font-family: var(--body-font);
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+
+/* ---- loading screen (js/loader.js) ---- */
+.loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, #1f5c3b, #0a2416 72%);
+  transition: opacity 0.6s ease;
+}
+.loading-screen.done { opacity: 0; pointer-events: none; }
+.loading-card { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 20px; }
+.loading-title {
+  margin: 0;
+  font-family: var(--title-font);
+  font-size: clamp(30px, 8vw, 46px);
+  color: var(--leaf-light);
+  text-shadow: 0 0 16px rgba(168, 224, 138, 0.7), 2px 2px 0 #0a1f14;
+}
+.loading-flask {
+  width: 120px;
+  height: 144px;
+  overflow: visible;
+  filter: drop-shadow(0 0 18px rgba(150, 255, 150, 0.45));
+  animation: flask-wobble 2.6s ease-in-out infinite;
+}
+@keyframes flask-wobble { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+#loadingLiquid, #loadingLiquidClip { transition: y 0.15s linear, height 0.15s linear; }
+.loading-bubble { fill: rgba(255, 255, 255, 0.8); transform-box: fill-box; animation: loading-bubble 2.2s ease-in infinite; }
+@keyframes loading-bubble {
+  0%   { transform: translateY(0); opacity: 0; }
+  15%  { opacity: 1; }
+  100% { transform: translateY(-80px); opacity: 0.1; }
+}
+.loading-pct { font-family: var(--title-font); font-size: 22px; color: var(--gold); text-shadow: 0 0 10px rgba(255, 211, 110, 0.6); }
+.loading-line { margin: 0; min-height: 1.4em; font-size: 17px; color: var(--text); opacity: 0.88; }
+
+/* ---- background layers ---- */
+.bg {
+  position: fixed;
+  inset: 0;
+  background-size: cover;
+  background-position: center bottom;
+  z-index: 0;
+}
+.bg::after { /* vignette */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(3, 15, 9, 0.75));
+}
+.fx {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.game {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 34px;
+  padding: 12px;
+}
+
+/* ---- side panels: parchment & wood ---- */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 200px;
+}
+.title-plate { text-align: center; position: relative; }
+
+/* ---- remedy shelf (right panel): 3 potions that fill as you cure mushrooms ---- */
+.remedy-shelf {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.25), transparent 30%), var(--parchment);
+  color: var(--ink);
+  border: 3px solid var(--wood);
+  border-radius: 10px;
+  padding: 6px 10px 8px;
+  box-shadow: 0 4px 0 var(--wood-dark), 0 8px 14px rgba(0, 0, 0, 0.35), inset 0 0 14px rgba(140, 100, 40, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+.remedy-shelf > span { font-size: 14px; text-transform: uppercase; letter-spacing: 1.5px; opacity: 0.75; }
+.remedies { display: flex; gap: 10px; justify-content: center; border-bottom: 4px solid var(--wood); padding: 0 4px 2px; }
+.remedy {
+  background: none; border: none; padding: 0; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  font: inherit; color: var(--ink);
+}
+.remedy:disabled { cursor: default; }
+.remedy:focus, .remedy:focus-visible { outline: none; } /* no black focus box after clicking (keys 1 2 3 work anyway) */
+.remedy-bottle { display: block; width: 30px; height: 40px; overflow: visible; transition: transform 0.15s; }
+.remedy-liquid, .remedy-liquid-clip { transition: y 0.4s, height 0.4s; }
+/* brewing bubbles rise inside the liquid (clipped to it, so none float in empty glass) */
+.remedy-bubble {
+  fill: rgba(255, 255, 255, 0.8);
+  transform-box: fill-box;
+  animation: potion-bubble 2s ease-in infinite;
+}
+@keyframes potion-bubble {
+  0%   { transform: translateY(0); opacity: 0; }
+  15%  { opacity: 1; }
+  100% { transform: translateY(-27px); opacity: 0.2; }
+}
+/* steam puffs from the cork only when the potion is full */
+.remedy-steam { opacity: 0; transition: opacity 0.4s; }
+.remedy.full .remedy-steam { opacity: 1; }
+/* tinted with the potion color (--glow): plain white steam is invisible on the parchment */
+.remedy-steam circle { fill: var(--glow, #fff); transform-box: fill-box; transform-origin: center; }
+.steam-a { animation: potion-steam-a 2.4s ease-out infinite; }
+.steam-b { animation: potion-steam-b 2.4s ease-out infinite; }
+@keyframes potion-steam-a {
+  0%   { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  25%  { opacity: 0.6; }
+  100% { transform: translate(5px, -13px) scale(2); opacity: 0; }
+}
+@keyframes potion-steam-b {
+  0%   { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  25%  { opacity: 0.6; }
+  100% { transform: translate(-5px, -14px) scale(1.9); opacity: 0; }
+}
+.remedy small { font-size: 10px; line-height: 1.1; opacity: 0.8; order: -1; } /* number above the bottle, so the bottle sits on the shelf line */
+.remedy.full:not(.poor) .remedy-bottle { animation: remedy-glow 1.4s ease-in-out infinite; } /* full + affordable = glows */
+.remedy.full:not(:disabled):hover .remedy-bottle { transform: scale(1.12) rotate(-6deg); }
+.remedy.poor .remedy-bottle { filter: grayscale(0.7); opacity: 0.7; } /* full but too expensive */
+@keyframes remedy-glow {
+  0%, 100% { filter: drop-shadow(0 0 2px var(--glow, #fff)); }
+  50% { filter: drop-shadow(0 0 7px var(--glow, #fff)) drop-shadow(0 0 3px var(--glow, #fff)); }
+}
+
+/* ---- mushroom easter egg: click the 🍄 in the title message, she eats it, it grows back ---- */
+.eat-mushroom { display: inline-block; cursor: pointer; transition: transform 0.15s; }
+.eat-mushroom:hover { transform: scale(1.3) rotate(-10deg); }
+.eat-mushroom.eaten { animation: mushroom-eaten 2.2s ease both; }
+@keyframes mushroom-eaten {
+  0%   { transform: scale(1); }
+  8%   { transform: scale(0.8, 1.15); }
+  16%  { transform: scale(1.1, 0.8); }
+  24%  { transform: scale(0.6); }
+  32%  { transform: scale(0); opacity: 0; }
+  60%  { transform: scale(0); opacity: 0; }
+  85%  { transform: scale(1.35); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+/* ---- star easter egg: click the little star, it sticks on her forehead ---- */
+.star-egg {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  background: none;
+  border: none;
+  padding: 2px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.75;
+  animation: star-twinkle 2.4s ease-in-out infinite;
+}
+.star-egg:hover { opacity: 1; transform: scale(1.25) rotate(15deg); animation: none; }
+@keyframes star-twinkle {
+  0%, 100% { opacity: 0.55; transform: scale(0.9) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.1) rotate(12deg); filter: drop-shadow(0 0 4px #ffe680); }
+}
+.forehead-stars { position: absolute; inset: 0; pointer-events: none; }
+.forehead-star {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+  animation: star-stick 0.35s cubic-bezier(.3, 1.6, .5, 1) both;
+  user-select: none;
+}
+.forehead-star.pop { animation: star-pop 0.3s ease-in forwards; pointer-events: none; }
+@keyframes star-stick {
+  from { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(2.4); opacity: 0; }
+  to   { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(1); opacity: 1; }
+}
+@keyframes star-pop {
+  to { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(2); opacity: 0; }
+}
+.title-plate h1 {
+  margin: 0;
+  font-family: var(--title-font);
+  font-size: 32px;
+  color: var(--leaf-light);
+  text-shadow: 0 0 12px rgba(168, 224, 138, 0.6), 2px 2px 0 #0a1f14;
+  line-height: 1.05;
+}
+.title-plate p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--gold);
+  opacity: 0.9;
+}
+
+.stat, .next-box {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.25), transparent 30%),
+    var(--parchment);
+  color: var(--ink);
+  border: 3px solid var(--wood);
+  border-radius: 10px;
+  padding: 6px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 4px 0 var(--wood-dark), 0 8px 14px rgba(0, 0, 0, 0.35), inset 0 0 14px rgba(140, 100, 40, 0.35);
+}
+.stat::before, .next-box::before { /* tiny leaf on each plaque */
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: -8px;
+  width: 22px;
+  height: 12px;
+  background: var(--leaf);
+  border-radius: 0 100% 0 100%;
+  border: 1.5px solid #24602e;
+  transform: rotate(-25deg);
+}
+.stat span, .next-box span { font-size: 14px; text-transform: uppercase; letter-spacing: 1.5px; opacity: 0.75; }
+.stat { gap: 10px; }
+.stat b { font-size: 22px; font-family: var(--title-font); white-space: nowrap; line-height: 29px; /* fixed, so a shrunk long word keeps the plaque height */ }
+.next-box { flex-direction: column; gap: 6px; }
+
+/* ---- portrait with flower wreath ---- */
+.doctor {
+  position: relative;
+  aspect-ratio: 1;
+  margin: 18px 6px 6px;
+}
+.wreath {
+  position: absolute;
+  inset: 7%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(#cfeebc, #5f9e63);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 24px rgba(200, 255, 176, 0.45);
+}
+.wreath img { width: 100%; height: 100%; object-fit: cover; }
+.wreath-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.portrait-fallback { font-size: 90px; line-height: 1; }
+
+.bubble {
+  position: absolute;
+  bottom: calc(100% - 4px);
+  left: 50%;
+  transform: translateX(-50%) scale(0);
+  transform-origin: bottom center;
+  background: var(--parchment);
+  color: var(--ink);
+  border: 2px solid var(--wood);
+  font-size: 15px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  width: max-content;
+  max-width: 230px;
+  text-align: center;
+  transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.6, 1);
+  z-index: 3;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -8px;
+  border: 8px solid transparent;
+  border-top-color: var(--wood);
+}
+.bubble.show { transform: translateX(-50%) scale(1); }
+
+.buttons { display: flex; gap: 8px; }
+.buttons button { flex: 1; font-size: 20px; }
+
+.volume-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.25), transparent 30%),
+    var(--parchment);
+  color: var(--ink);
+  border: 3px solid var(--wood);
+  border-radius: 10px;
+  padding: 6px 10px;
+  box-shadow: 0 4px 0 var(--wood-dark), 0 8px 14px rgba(0, 0, 0, 0.35), inset 0 0 14px rgba(140, 100, 40, 0.35);
+}
+.volume-row span { font-size: 16px; }
+.volume-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--leaf);
+  cursor: pointer;
+}
+
+/* ---- potion jar ---- */
+.bottle {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: min(92vh, 660px);
+}
+.cork {
+  width: 30%;
+  height: 26px;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.08) 0 3px, transparent 3px 9px),
+    linear-gradient(180deg, #c99a64, #8f6337);
+  border-radius: 6px 6px 3px 3px;
+  border: 2px solid var(--wood-dark);
+  position: relative;
+  z-index: 2;
+}
+.cork { cursor: pointer; }
+/* cork easter egg: it pops up a little, then she slams it back down */
+.cork.tug { animation: cork-tug 0.7s ease both; }
+@keyframes cork-tug {
+  0%   { transform: translateY(0) rotate(0); }
+  20%  { transform: translateY(-10px) rotate(-6deg); }
+  35%  { transform: translateY(-14px) rotate(5deg); }
+  50%  { transform: translateY(2px) rotate(0); }
+  62%  { transform: translateX(-3px); }
+  74%  { transform: translateX(3px); }
+  86%  { transform: translateX(-2px); }
+  100% { transform: translate(0); }
+}
+.bottle-neck {
+  width: 36%;
+  height: 18px;
+  margin-top: -4px;
+  border: 5px solid rgba(210, 255, 220, 0.75);
+  border-bottom: none;
+  border-top: none;
+  background: rgba(180, 255, 200, 0.08);
+}
+.bottle-neck::after { /* twine around the neck */
+  content: "";
+  display: block;
+  height: 6px;
+  margin: 5px -10px 0;
+  background: repeating-linear-gradient(45deg, #b48a52 0 4px, #8a6436 4px 8px);
+  border-radius: 3px;
+}
+.bottle-body {
+  position: relative;
+  flex: 1;
+  aspect-ratio: 1 / 2;
+  border: 6px solid rgba(210, 255, 220, 0.75);
+  border-radius: 28px 28px 40px 40px;
+  background:
+    radial-gradient(ellipse at 50% 110%, rgba(120, 255, 150, 0.35), transparent 60%),
+    linear-gradient(180deg, rgba(10, 40, 25, 0.78), rgba(8, 50, 30, 0.88));
+  overflow: hidden;
+  box-shadow:
+    0 0 40px rgba(150, 255, 170, 0.35),
+    inset 0 0 30px rgba(150, 255, 170, 0.25),
+    0 20px 30px rgba(0, 0, 0, 0.5);
+}
+#board { width: 100%; height: 100%; display: block; position: relative; z-index: 1; }
+/* Round the board and the in-jar screens themselves (inner radius = jar radius - 6px border).
+   Some browsers (mobile especially) do not clip a canvas/layer to the jar's rounded corners
+   with overflow:hidden alone, so the dark rectangle poked out past the glass. */
+#board, .bottle-body > .overlay { border-radius: 22px 22px 34px 34px; }
+.glass-shine {
+  position: absolute;
+  top: 3%;
+  left: 5%;
+  width: 9%;
+  height: 60%;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0));
+  pointer-events: none;
+  z-index: 2;
+}
+.vines {
+  position: absolute;
+  inset: 30px -18px -10px -18px;
+  background: url("assets/vines.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+  z-index: 3;
+}
+.rx-tag {
+  position: absolute;
+  top: 52px;
+  right: -36px;
+  width: 46px;
+  height: 78px;
+  background: var(--parchment);
+  color: var(--rose);
+  border: 2px solid var(--wood);
+  border-radius: 4px 4px 4px 18px;
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+  font-weight: bold;
+  transform: rotate(12deg);
+  transform-origin: top left;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+  z-index: 4;
+  animation: sway 4s ease-in-out infinite;
+  cursor: pointer;
+}
+/* The tag's string is an SVG curve from the neck twine to the tag (#rxString), drawn by
+   placeRxString() in game.js so it lines up at every screen size. */
+.rx-string {
+  position: absolute;
+  left: 0; top: 0;
+  width: 100%; height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 5;
+}
+.rx-string path { fill: none; stroke: #b48a52; stroke-width: 2; stroke-linecap: round; }
+.rx-string circle { fill: #8a6436; }
+@keyframes sway { 50% { transform: rotate(4deg); } }
+
+/* ---- overlays ---- */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: radial-gradient(ellipse at center, rgba(15, 51, 36, 0.92), rgba(5, 20, 12, 0.96));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px;
+  text-align: center;
+}
+.overlay[hidden] { display: none; }
+.overlay h2 {
+  margin: 0;
+  font-family: var(--title-font);
+  font-size: 30px;
+  color: var(--leaf-light);
+  text-shadow: 0 0 14px rgba(168, 224, 138, 0.7);
+}
+.overlay .sub { margin: -6px 0 0; font-size: 13px; color: var(--gold); }
+.overlay label { display: flex; gap: 8px; align-items: center; font-size: 17px; }
+.overlay .options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 230px;
+}
+.overlay .options label span { width: 54px; flex-shrink: 0; text-align: right; }
+.overlay .options select { flex: 1; width: 100%; }
+.bday { color: #ffb3c8; font-size: 18px; margin: 0; text-shadow: 0 0 10px rgba(255, 140, 180, 0.6); }
+.title-banner {
+  max-height: 150px;
+  max-width: 85%;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5));
+  cursor: pointer;
+}
+.title-banner[hidden] { display: none; }
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(5, 20, 12, 0.86);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  cursor: pointer;
+}
+.lightbox[hidden] { display: none; }
+.lightbox img {
+  max-width: min(90vw, 520px);
+  max-height: 88vh;
+  object-fit: contain;
+  filter: drop-shadow(0 20px 50px rgba(0, 0, 0, 0.7));
+  animation: lightboxPop 0.2s ease;
+}
+@keyframes lightboxPop {
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.lightbox { flex-direction: column; gap: 14px; }
+.lightbox img { max-height: calc(88vh - 70px); }
+.lightbox .puzzle-btn { cursor: pointer; animation: lightboxPop 0.3s ease; }
+
+/* ---- Puzzle easter egg ---- */
+.puzzle-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at center, #1e462d, #05140c);
+  touch-action: none;
+  user-select: none;
+}
+.puzzle-screen[hidden] { display: none; }
+.puzzle-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: rgba(0, 0, 0, 0.3);
+  border-bottom: 1px solid rgba(255, 211, 110, 0.3);
+  flex-wrap: wrap;
+}
+.puzzle-salsa { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.puzzle-salsa img {
+  width: 58px; height: 58px;
+  border-radius: 50%;
+  border: 3px solid var(--gold, #ffd36e);
+  background: #2c5a3a;
+  object-fit: cover;
+  flex: none;
+}
+.puzzle-salsa span {
+  background: #fff8e6;
+  color: #3a2a12;
+  border-radius: 14px;
+  padding: 7px 12px;
+  font-size: 15px;
+  max-width: 460px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+.puzzle-salsa span:empty { display: none; }
+.puzzle-tools { display: flex; align-items: center; gap: 8px; }
+.puzzle-tools button, .puzzle-tools select { font-size: 15px; padding: 6px 10px; cursor: pointer; }
+.puzzle-tools button.on { box-shadow: 0 0 0 2px var(--gold, #ffd36e); }
+.puzzle-tools { flex-wrap: wrap; justify-content: flex-end; }
+.puzzle-tools input[type="url"] { font-size: 14px; padding: 6px 8px; width: 230px; border-radius: 8px; border: 1px solid #c9a85a; }
+.puzzle-screen.dropping .puzzle-frame { border-color: #fff; border-style: solid; background-color: rgba(255, 255, 255, 0.12); }
+.puzzle-info { color: #f3e7c4; font-size: 15px; white-space: nowrap; }
+.puzzle-stage { position: relative; flex: 1; overflow: hidden; }
+.puzzle-frame {
+  position: absolute;
+  border: 2px dashed rgba(255, 211, 110, 0.5);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.25) center / 100% 100% no-repeat;
+  box-sizing: content-box;
+  transform: translate(-2px, -2px);
+}
+.puzzle-frame.hint { background-image: var(--ghost); }
+.puzzle-frame.done { border-color: transparent; box-shadow: 0 0 40px rgba(255, 211, 110, 0.7); transition: box-shadow 0.6s; }
+.puzzle-piece {
+  position: absolute;
+  cursor: grab;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
+  touch-action: none;
+}
+.puzzle-piece.dragging { cursor: grabbing; filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.6)); }
+.puzzle-piece.placed { cursor: default; filter: none; transition: left 0.12s, top 0.12s; }
+.puzzle-piece.snap { animation: piece-snap 0.3s ease; }
+@keyframes piece-snap { 50% { filter: brightness(1.6) drop-shadow(0 0 8px #ffd36e); } }
+@media (max-width: 760px) {
+  .puzzle-salsa img { width: 44px; height: 44px; }
+  .puzzle-salsa span { font-size: 13px; }
+  .puzzle-tools button, .puzzle-tools select { font-size: 13px; padding: 5px 7px; }
+}
+
+.overlay.ending {
+  background: radial-gradient(ellipse at center, rgba(30, 70, 45, 0.94), rgba(5, 20, 12, 0.97));
+  animation: glowPulse 2.6s ease-in-out infinite;
+}
+.overlay.ending h2 {
+  color: var(--gold);
+  font-size: 34px;
+  text-shadow: 0 0 20px rgba(255, 211, 110, 0.8);
+}
+@keyframes glowPulse {
+  50% { box-shadow: inset 0 0 80px rgba(255, 211, 110, 0.25); }
+}
+.help { font-size: 14px; opacity: 0.95; line-height: 2; letter-spacing: 0.2px; }
+.help kbd {
+  display: inline-block;
+  min-width: 1.1em;
+  padding: 1px 6px;
+  margin: 0 1px;
+  background: var(--parchment);
+  color: var(--ink);
+  border: 1px solid var(--wood);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: bold;
+  text-align: center;
+  box-shadow: 0 2px 0 var(--wood-dark);
+}
+
+.help-row { display: flex; gap: 8px; }
+.help-btn { font-size: 13px; padding: 5px 12px; opacity: 0.9; }
+
+/* ---- controls popup ---- */
+.controls-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: rgba(5, 20, 12, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.controls-modal[hidden] { display: none; }
+.controls-card {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.25), transparent 30%),
+    var(--parchment);
+  color: var(--ink);
+  border: 3px solid var(--wood);
+  border-radius: 14px;
+  padding: 20px 28px;
+  max-width: 320px;
+  text-align: center;
+  box-shadow: 0 4px 0 var(--wood-dark), 0 14px 30px rgba(0, 0, 0, 0.5);
+}
+.controls-card.wide { max-width: 380px; }
+.controls-card h3 {
+  margin: 0 0 8px;
+  font-family: var(--title-font);
+  color: var(--wood-dark);
+}
+.controls-card p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; text-align: left; }
+.controls-card p:last-of-type { margin-bottom: 0; }
+.controls-card .rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.controls-card .rules li {
+  font-size: 15px;
+  line-height: 1.4;
+  padding-left: 22px;
+  position: relative;
+}
+.controls-card .rules li::before {
+  content: "🍄";
+  position: absolute;
+  left: 0;
+  top: -1px;
+  font-size: 13px;
+}
+.controls-card .help { color: var(--ink); opacity: 1; }
+.controls-card button.big { margin-top: 14px; font-size: 16px; padding: 8px 22px; }
+
+button, select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--parchment);
+  border: 2px solid var(--wood);
+  border-radius: 10px;
+  padding: 6px 12px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--wood-dark);
+}
+button:hover { filter: brightness(1.08); }
+button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--wood-dark); }
+button.big {
+  font-family: var(--title-font);
+  font-size: 20px;
+  padding: 10px 28px;
+  color: #fff;
+  background: linear-gradient(180deg, #6cc25a, #2f7d4a);
+  border-color: #1d4f2c;
+  box-shadow: 0 4px 0 #173d22, 0 0 18px rgba(150, 255, 150, 0.4);
+  text-shadow: 1px 1px 0 #173d22;
+}
+
+/* ---- touch controls ---- */
+.touch { display: none; }
+html.touch-ui .touch {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  position: fixed;
+  left: 6px; right: 6px;
+  bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  z-index: 6;
+}
+html.touch-ui .touch button { font-size: 26px; padding: 12px 0; touch-action: manipulation; }
+html.touch-ui .game { height: calc(100% - 88px - env(safe-area-inset-bottom, 0px)); }
+/* touch buttons sit a little higher so the credit line fits under them */
+html.touch-ui .touch { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+
+/* ---- credit line (CFG.credits) ---- */
+.credits {
+  position: fixed;
+  right: 12px;
+  bottom: 8px;
+  z-index: 3;
+  font-size: 12px;
+  letter-spacing: 0.3px;
+  color: var(--leaf-light);
+  opacity: 0.6;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.credits:empty { display: none; }
+.credits.clickable { pointer-events: auto; cursor: pointer; }
+.credits.clickable:hover { opacity: 0.9; }
+/* outfit swap pop (credits easter egg) */
+.title-banner.outfit-swap { animation: outfit-swap 0.5s ease; }
+@keyframes outfit-swap { 0% { transform: scale(0.6) rotate(-8deg); opacity: 0; } 70% { transform: scale(1.08) rotate(2deg); opacity: 1; } 100% { transform: scale(1); } }
+html.touch-ui .credits {
+  right: 0; left: 0; text-align: center;
+  bottom: calc(2px + env(safe-area-inset-bottom, 0px));
+  font-size: 10px;
+}
+/* tablets (wide touch screens keep the 3-column layout): leave room for the touch buttons */
+@media (min-width: 761px) {
+  html.touch-ui .bottle { height: min(calc(100vh - 110px), 660px); }
+}
+/* phone turned sideways: too short to play — ask to turn it upright */
+.rotate-hint { display: none; }
+@media (orientation: landscape) and (max-height: 500px) {
+  html.touch-ui .rotate-hint {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    position: fixed; inset: 0; z-index: 50;
+    background: radial-gradient(ellipse at center, rgba(15, 51, 36, 0.97), rgba(5, 20, 12, 0.99));
+    font-family: var(--title-font); font-size: 20px; color: var(--leaf-light); text-align: center; padding: 20px;
+  }
+  html.touch-ui .rotate-hint p { margin: 0; }
+  html.touch-ui .rotate-phone { font-size: 54px; animation: rotate-phone 1.8s ease-in-out infinite; }
+}
+@keyframes rotate-phone { 0%, 30% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0deg); } }
+
+/* ---- narrow screens (phones, portrait) ----
+   One grid instead of 3 squeezed columns. The side panels use display: contents, so their
+   plaques become grid items placed by area:
+     title  title   title   title
+     doc    best    score   btns
+     doc    grove   shrooms btns
+     jar    jar     jar     next
+     jar    jar     jar     shelf
+   Pace and the volume sliders are hidden here (Speed is on the title screen; phones have
+   volume keys; the mute button stays). */
+@media (max-width: 760px) {
+  .game {
+    display: grid;
+    grid-template-columns: 74px 1fr 1fr 62px;
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas:
+      "title title title   title"
+      "doc   best  score   btns"
+      "doc   grove shrooms btns"
+      "jar   jar   jar     next"
+      "jar   jar   jar     shelf";
+    gap: 6px 8px;
+    padding: 6px 8px 8px;
+    height: 100%;
+    align-items: stretch;
+  }
+  .panel { display: contents; }
+
+  /* title strip */
+  .title-plate { grid-area: title; display: flex; justify-content: center; align-items: center; }
+  .title-plate h1 { font-size: 19px; }
+  .title-plate p { display: none; }
+  .star-egg { top: 50%; right: 4px; transform: translateY(-50%); }
+
+  /* portrait: smaller, speech bubble pops out to the RIGHT over the stats */
+  .doctor { grid-area: doc; margin: 0; width: 74px; align-self: center; }
+  .portrait-fallback { font-size: 40px; }
+  .bubble {
+    bottom: auto; top: 50%; left: calc(100% + 8px);
+    transform: translateY(-50%) scale(0);
+    transform-origin: left center;
+    font-size: 13px; padding: 6px 10px;
+    max-width: min(250px, calc(100vw - 100px));
+    z-index: 30;
+  }
+  .bubble.show { transform: translateY(-50%) scale(1); }
+  .bubble::after {
+    top: 50%; left: auto; right: 100%;
+    margin: -7px 0 0;
+    border: 7px solid transparent; border-right-color: var(--wood);
+  }
+
+  /* compact info chips */
+  .stat-best { grid-area: best; }
+  .stat-score { grid-area: score; }
+  .stat-grove { grid-area: grove; }
+  .stat-shrooms { grid-area: shrooms; }
+  .stat-pace, .volume-row { display: none; }
+  .stat { padding: 2px 8px; gap: 6px; min-width: 0; }
+  .stat::before { width: 14px; height: 8px; top: -6px; left: -5px; }
+  .stat span { font-size: 10px; letter-spacing: 0.5px; }
+  .stat b { font-size: 16px; line-height: 24px; }
+  .buttons { grid-area: btns; flex-direction: column; gap: 6px; }
+  .buttons button { font-size: 16px; padding: 2px 0; }
+
+  /* the jar fills the rest; sized from its grid cell so it never overflows */
+  .bottle { grid-area: jar; height: auto; min-height: 0; container-type: size; }
+  .bottle-body {
+    flex: none;
+    height: min(calc(100cqh - 44px), calc((100cqw - 12px) * 2));
+    max-width: 100%;
+  }
+  .cork { height: 18px; }
+  .bottle-neck { height: 12px; }
+  .vines { display: none; }
+  /* ℞ tag: smaller, hung on the jar's right edge. The jar is centred in its grid cell, so
+     its right edge is (cell width - jar width) / 2 in from the cell's right side. */
+  .rx-tag {
+    top: 34px; width: 30px; height: 52px; font-size: 20px;
+    right: calc((100cqw - min(100cqh - 44px, (100cqw - 12px) * 2) / 2) / 2 - 16px);
+  }
+
+  /* right column: next pill + potions stacked */
+  .next-box { grid-area: next; padding: 4px 2px; gap: 2px; align-self: start; }
+  .next-box span { font-size: 9px; letter-spacing: 0.5px; text-align: center; }
+  .next-box::before { display: none; }
+  #next { width: 54px; height: 27px; }
+  .remedy-shelf { grid-area: shelf; align-self: start; padding: 4px 2px 6px; gap: 4px; }
+  .remedy-shelf > span { font-size: 9px; letter-spacing: 0.5px; }
+  .remedies { flex-direction: column; gap: 6px; border-bottom: none; padding: 0; }
+  .remedy-bottle { width: 28px; height: 37px; }
+  .remedy small { font-size: 10px; }
+
+  /* things inside the jar */
+  .overlay { gap: 9px; padding: 12px; }
+  .overlay h2 { font-size: 24px; }
+  .overlay.ending h2 { font-size: 24px; }
+  .bday { font-size: 15px; }
+  .title-banner { max-height: 90px; }
+  .overlay label { font-size: 15px; }
+  .help { font-size: 11px; line-height: 1.7; }
+  .help kbd { padding: 0 4px; font-size: 10px; margin: 0; }
+
+  /* Short jar (small phones): squeeze the screens inside it so nothing is cut off; scroll
+     as a last resort. Measured on the jar itself (.bottle is a size container). */
+  @container (max-height: 600px) {
+    .overlay { gap: 6px; padding: 8px; justify-content: safe center; overflow-y: auto; }
+    .overlay h2 { font-size: 19px; }
+    .overlay.ending h2 { font-size: 19px; }
+    .overlay.ending p { font-size: 13px; margin: 0; }
+    .overlay .sub { display: none; }
+    .bday { font-size: 13px; }
+    .title-banner { max-height: 58px; }
+    .overlay label { font-size: 13px; }
+    .overlay .options { gap: 5px; }
+    .overlay .options label span { width: 44px; }
+    .overlay select { padding: 3px 6px; }
+    .overlay button.big { font-size: 16px; padding: 6px 18px; }
+    .overlay .help-row button { font-size: 12px; padding: 4px 8px; }
+  }
+}
