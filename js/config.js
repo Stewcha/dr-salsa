@@ -363,5 +363,5 @@ window.SALSA_CONFIG = {
   minDropIntervalMs: 90,
   softDropMs: 40,
   pointsPerPill: 10,    // points per pill half cleared (a mushroom is 100); × speed bonus and chain
-  maxLevel: 10, // grove 10 is the last one — clearing it shows the ending screen
+  maxLevel: 10, // groves shown as 1..10 (difficulty 0..9 inside); clearing grove 10 shows the ending screen
 };

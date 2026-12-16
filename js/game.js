@@ -414,11 +414,11 @@
     say("levelClear", 3000);
     score += 1000 * speedMult();
     updateHud();
-    if (level >= CFG.maxLevel) return showEnding();
+    if (level >= CFG.maxLevel - 1) return showEnding(); // last grove (shown as maxLevel)
     state = "levelclear";
     setMood("excited", 0, true);
     $("clearMsg").textContent = CFG.birthdayMessage;
-    $("clearLevel").textContent = `Grove ${level} healed!`;
+    $("clearLevel").textContent = `Grove ${level + 1} healed!`;
     petalShower(6);
     showOverlay("levelClearOverlay");
   }
@@ -455,7 +455,7 @@
   }
 
   function nextLevel() {
-    level = Math.min(level + 1, CFG.maxLevel);
+    level = Math.min(level + 1, CFG.maxLevel - 1);
     startLevel();
   }
 
@@ -482,7 +482,7 @@
     if (score > hiScore) { hiScore = score; localStorage.setItem("salsa_hi", hiScore); }
     $("score").textContent = score;
     $("hiScore").textContent = hiScore;
-    $("levelNum").textContent = level;
+    $("levelNum").textContent = level + 1; // shown 1..maxLevel, internal difficulty 0..maxLevel-1
     $("speedName").textContent = SPEED_NAMES[speed];
     fitText($("speedName"));
     $("germCount").textContent = board.virusCount();
@@ -1436,9 +1436,9 @@
     });
   })();
   document.title = CFG.title;
-  for (let i = 0; i <= CFG.maxLevel; i++) {
+  for (let i = 0; i < CFG.maxLevel; i++) { // value = difficulty 0..9, text = grove 1..10
     const o = document.createElement("option");
-    o.value = i; o.textContent = i;
+    o.value = i; o.textContent = i + 1;
     $("levelSelect").appendChild(o);
   }
 
