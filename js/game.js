@@ -390,11 +390,14 @@
       }
     } else if (phase === "clearing") {
       if (!remedyClearing) countCures(clearing);
-      const { viruses } = board.clear(clearing);
+      const { viruses, total } = board.clear(clearing);
       clearing = [];
       if (remedyClearing) { remedyClearing = false; updateHud(); }
-      else if (viruses) {
-        score += viruses * 100 * speedMult() * Math.pow(2, chain - 1);
+      else if (total) {
+        // Mushrooms are worth 100; plain pill halves a small CFG.pointsPerPill (default 10).
+        const pills = total - viruses;
+        const perPill = CFG.pointsPerPill == null ? 10 : CFG.pointsPerPill;
+        score += (viruses * 100 + pills * perPill) * speedMult() * Math.pow(2, chain - 1);
         updateHud();
       }
       phase = "falling";
