@@ -91,9 +91,10 @@
     }
 
     // Classic-style germ count: 4 per level + 4, capped. They fill the lower rows.
-    fillViruses(level) {
+    // count: optional number of mushrooms (from CFG.mushroomsPerGrove); default (level+1)*4.
+    fillViruses(level, count) {
       this.reset();
-      const count = Math.min((level + 1) * 4, 84);
+      count = Math.min(count == null ? (level + 1) * 4 : count, 84);
       const topRow = level >= 19 ? 3 : level >= 15 ? 4 : 6; // higher levels fill more
       let placed = 0, guard = 0;
       while (placed < count && guard++ < 10000) {

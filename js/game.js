@@ -274,7 +274,9 @@
   }
 
   function startLevel() {
-    board.fillViruses(level);
+    const perGrove = CFG.mushroomsPerGrove;
+    board.fillViruses(level, Array.isArray(perGrove) && perGrove.length
+      ? perGrove[Math.min(level, perGrove.length - 1)] : undefined);
     placed = 0;
     resumeCapsule = null; remedyClearing = false;
     next = randomCapsule(Math.random, CFG.colors.length);

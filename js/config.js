@@ -363,5 +363,8 @@ window.SALSA_CONFIG = {
   minDropIntervalMs: 90,
   softDropMs: 40,
   pointsPerPill: 10,    // points per pill half cleared (a mushroom is 100); × speed bonus and chain
+  // Mushrooms in each grove (grove 1 first). Gentle curve so grove 10 is beatable.
+  // Remove this line to go back to the classic 4, 8, 12 … 40.
+  mushroomsPerGrove: [4, 6, 8, 11, 14, 17, 20, 23, 26, 30],
   maxLevel: 10, // groves shown as 1..10 (difficulty 0..9 inside); clearing grove 10 shows the ending screen
 };
